@@ -1,65 +1,102 @@
 # workflow-kit
 
-Reusable AI-agent workflow for any repository: documentation tiers, traceable
-commits, ADRs, tasks, milestones, skills for Claude Code / Gemini / Cursor /
-JetBrains AI / Zed, graft wiring, and CI-grade enforcement hooks.
+> **A repo-level agentic engineering harness** — persistent project memory, tiered context routing, reusable skills, and git/CI guardrails for AI coding agents and humans alike.
 
-One command installs it into a project. Re-running the command updates it —
-without touching the files your project has customized.
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Zero Dependencies](https://img.shields.io/badge/installer-zero--deps_Node.js-brightgreen)
+![Agents](https://img.shields.io/badge/agents-Claude_%7C_Gemini_%7C_Cursor_%7C_JetBrains_%7C_Zed-purple)
 
-## Install into a project — one command
+One command installs it into any new or existing repository. Re-running updates the workflow in place — **without touching the files your project has customized**.
 
-Inside the target project:
+---
+
+## Core Benefit
+
+**Turns AI-agent discipline from "best-effort prompt instructions" into a repeatable, enforced engineering system.**
+
+Even on a **complex solo project**, working with AI coding agents across dozens of sessions is effectively managing a distributed team where **every teammate wakes up with amnesia**. `workflow-kit` gives your repository persistent memory, structured task orchestration, and deterministic git/CI guardrails so neither you nor your agents lose context, skip tests, or forget past decisions.
+
+---
+
+## Problems It Solves & Use Cases
+
+| Problem | How `workflow-kit` Solves It | Best-Fit Use Cases |
+| :--- | :--- | :--- |
+| **Session amnesia & lost decisions** | Stores Architecture Decision Records (`docs/decisions/ADR-*`), tasks (`docs/tasks/`), and milestones (`docs/milestones/`) in git rather than chat history. | Complex solo projects spanning weeks/months, or teams onboarding new contributors and agents. |
+| **Context bloat & wasted tokens** | Tiered reading rules (`Tier 0–3` in `AGENTS.md`) + `PROJECT-MAP.md` tell agents *when* to skip docs (typos) and *when* to read PRDs, design docs, or ADRs. | Large codebases and monorepos where reading everything burns context and reading nothing causes bugs. |
+| **Agents skipping tests & traceability** | `.husky/commit-msg` and CI scripts (`check-commit-footers.sh`, `check-test-files.sh`) block `feat` commits without test files and `feat`/`fix`/`perf` commits without `Implements:`/`See:`/`Closes:`/`Refs:` footers. | Any repo where you want hard guarantees—not just polite prompts—that features ship with tests and context. |
+| **Multi-agent / parallel collision** | `pickup-task` lifecycle marks tasks `in-progress` (`🔄`) in `TASK-INDEX.md` and task frontmatter, paired with `WORKTREE_WORKFLOW.md` for isolated branch execution. | Running multiple agents in parallel worktrees or switching between tools without overlapping work. |
+| **Multi-tool config drift** | One source of truth (`AGENTS.md`) wired into Claude Code, Gemini/Antigravity, Cursor, JetBrains AI, Zed, and `graft`, updated centrally via `install.mjs`. | Developers or teams using multiple AI editors/CLIs on the same repository. |
+
+```text
+📋 Pick Up Task (TASK-INDEX.md → mark 🔄 in-progress)
+       │
+       ▼
+🗺️ Route Context (Tier 0–3 Document Map + PROJECT-MAP.md)
+       │
+       ▼
+🛠️ Implement + Write Tests (worktree-ready)
+       │
+       ▼
+🔒 Git & CI Gates (commitlint · traceability footers · test file check)
+       │
+       ▼
+📝 Record Decisions & Progress (ADRs · Milestones · CHANGELOG)
+```
+
+---
+
+## Honest Assessment: Are These Problems & Solutions Legit?
+
+- **The problems are real:** Anyone building non-trivial software with AI agents hits context bloat, forgotten architectural rationale, skipped tests, and task drift across sessions.
+- **What’s genuinely strong:**
+  - **Hard gates beat prompts:** Prompts alone fail intermittently; `commitlint`, `commit-msg`, and CI scripts deterministically catch missing tests and missing traceability footers.
+  - **Seed vs. Managed split:** Solves the classic template-repo problem—you can pull workflow upgrades anytime without clobbering your project-owned `AGENTS.md` or hooks.
+- **Know the trade-offs:**
+  - **Overkill for throwaway prototypes:** Requiring `PRD.md`, `TASK-INDEX.md`, ADRs, and commit footers adds ceremony you don't need for tiny scripts or quick experiments.
+  - **Presence ≠ quality:** `check-test-files.sh` verifies that a test file changed in a `feat` commit, not that the tests are thorough—your test suite/CI still has to run them.
+  - **Stack defaults:** Hooks ship pre-configured for `commitlint` + Node (`pnpm`/`npm`/`yarn`/`bun`), Biome, Go, and Dart. Other stacks (Android/Kotlin, Python, Rust, etc.) should use `--no-deps` and trim/adapt `.husky/*`.
+
+---
+
+## Quick Start (One Command)
+
+Run inside your target repository (new or existing):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yanmii-inc/workflow-kit/main/bootstrap.sh | bash
 ```
 
-That's the whole install. The script fetches the kit to a temp dir (nothing kept
-behind), runs the installer, installs commitlint + husky (auto-detects
-pnpm/npm/yarn/bun from the lockfile), and sets `git config commit.template
-.gitmessage`. Then it prints the short list of project decisions left to fill by
-hand.
+What this does automatically:
+1. Fetches the kit to a temporary directory (nothing extra left behind) and runs `install.mjs`.
+2. Installs `commitlint` + `husky` (auto-detecting `pnpm`, `npm`, `yarn`, or `bun` from your lockfile).
+3. Sets `git config commit.template .gitmessage`.
+4. Prints the short checklist of project-specific sections to fill in.
 
-Pin to a release instead of `main` (recommended for CI/repeatability):
+### Pin to a release (recommended for CI / repeatability)
 
 ```bash
-curl -fsSL .../main/bootstrap.sh | bash -s -- --ref v1.1.0
+curl -fsSL https://raw.githubusercontent.com/yanmii-inc/workflow-kit/main/bootstrap.sh | bash -s -- --ref v1.1.0
 ```
 
-Customize without a config file — inline flags:
+### Customize inline (no config file needed)
 
 ```bash
-curl -fsSL .../main/bootstrap.sh | bash -s -- \
+curl -fsSL https://raw.githubusercontent.com/yanmii-inc/workflow-kit/main/bootstrap.sh | bash -s -- \
   --name "Lokalaku" \
   --description "One-liner product description" \
   --scope api=apps/api:Backend --scope web=apps/web:Frontend
 ```
 
-Options: `--dir <path>` · `--name` · `--id` · `--description` ·
-`--scope <n=p[:notes]>` (repeatable) · `--pm <pnpm|npm|yarn|bun>` ·
-`--no-deps` · `--dry-run` · `--ref`. Inline flags win over a
-`workflow.config.json` in the target dir; run `bash -s -- --help` for details.
+<details>
+<summary>All CLI options & configuration schema</summary>
 
-## Manual install (fallback)
+**Flags:**
+`--dir <path>` · `--name` · `--id` · `--description` · `--scope <n=p[:notes]>` (repeatable) · `--pm <pnpm|npm|yarn|bun>` · `--no-deps` · `--dry-run` · `--ref`
 
-```bash
-# fetch the kit and run it (no clone kept behind)
-npx degit yanmii-inc/workflow-kit /tmp/workflow-kit
-node /tmp/workflow-kit/install.mjs --dry-run                          # preview
-node /tmp/workflow-kit/install.mjs --name "My App" --scope api=apps/api  # inline
-node /tmp/workflow-kit/install.mjs --config workflow.config.json      # via config file
+Precedence: **inline flags > `workflow.config.json` > folder-name defaults**. Run `bash -s -- --help` for full details.
 
-# or from a local clone of this repo
-node /path/to/workflow-kit/install.mjs /path/to/project --config examples/lokalaku.config.json
-```
-
-Updating later is the same command — refetch the kit and re-run. Managed
-files refresh; your seeded, customized files are left alone.
-
-Without any config, the installer assumes the target folder name as project
-name and a minimal default scope set. Precedence: **inline flags > config
-file > folder-name defaults**. Config schema:
+**`workflow.config.json` schema:**
 
 ```jsonc
 {
@@ -72,67 +109,92 @@ file > folder-name defaults**. Config schema:
 }
 ```
 
-## Update an existing install
+</details>
 
-Re-running the one-liner updates in place (managed files refresh, seed files
-untouched):
+---
+
+## Update & Drift Check
+
+Re-running the installer updates managed workflow files in place while leaving your project-owned files untouched:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yanmii-inc/workflow-kit/main/bootstrap.sh | bash
 ```
 
-Or from a clone:
+Or from a local clone:
 
 ```bash
-node install.mjs /path/to/project --config my.config.json   # re-run anytime
+node install.mjs /path/to/project --config my.config.json   # update in place
 node install.mjs /path/to/project --check                   # version + drift report
 ```
 
-## What gets written, and what never gets touched
-
-Every file is recorded in the target's `.workflow-kit.json` manifest with a class:
-
-| Class | Behaviour | Files |
-|:---|:---|:---|
-| **managed** | overwritten on every install/update | skills (`.claude/`, `.agents/`), tool configs (`.gemini/`, `.cursor/`, `.aiassistant/`, `.mcp.json`), `.gitmessage`, `.commitlintrc.json`, `docs/COMMIT_CONVENTION.md`, doc templates (ADR/TASK/MILESTONE), `scripts/check-*.sh`, `GEMINI.md` |
-| **seed** | written only if missing — project-owned afterwards | `AGENTS.md`, `CLAUDE.md`, `docs/PROJECT-MAP.md`, `docs/GLOSSARY.md`, `docs/tasks/TASK-INDEX.md`, `docs/milestones/CHANGELOG.md`, `.husky/*`, `scripts/gh_create_issues.py` |
-
-The rule of thumb: **managed = pure workflow logic, seed = workflow logic that
-embeds project decisions.** `--force` re-seeds everything (destroys project edits).
-
-Improvements to seed files don't auto-propagate by design. After an update, diff
-your copies against `template/`:
+<details>
+<summary>Manual install (fallback without bootstrap.sh)</summary>
 
 ```bash
-diff template/AGENTS.md /path/to/project/AGENTS.md
-diff template/.husky/commit-msg /path/to/project/.husky/commit-msg
+# Fetch the kit and run it (no clone kept behind)
+npx degit yanmii-inc/workflow-kit /tmp/workflow-kit
+node /tmp/workflow-kit/install.mjs --dry-run                          # preview
+node /tmp/workflow-kit/install.mjs --name "My App" --scope api=apps/api  # inline
+node /tmp/workflow-kit/install.mjs --config workflow.config.json      # via config file
+
+# Or from a local clone of this repo
+node /path/to/workflow-kit/install.mjs /path/to/project --config examples/lokalaku.config.json
 ```
 
-## Post-install (per project, once)
+</details>
 
-The installer prints a checklist; the short version:
+---
 
-1. Fill the `<!-- PROJECT: ... -->` blocks: `AGENTS.md` (principles, per-area
-   instructions), `docs/PROJECT-MAP.md` (domains, scopes, test commands),
-   `.husky/*` (keep only your stacks), `scripts/gh_create_issues.py` (label map).
-2. Install the enforcement deps: `pnpm add -D @commitlint/cli @commitlint/config-conventional husky && npx husky init`
-3. `git config commit.template .gitmessage`
-4. Optional but recommended: [graft](https://github.com/nanonets/graft) (`graft build`) — the statusline, hooks, and MCP config shipped here assume it.
+## Managed vs. Seed Files
 
-## Repo layout
+Every installed file is tracked in `.workflow-kit.json` with a class:
 
+| Class | Update Behaviour | Included Files |
+| :--- | :--- | :--- |
+| **`managed`** | Overwritten on every install/update (pure workflow logic) | Skills (`.claude/`, `.agents/`), tool configs (`.gemini/`, `.cursor/`, `.aiassistant/`, `.mcp.json`), `.gitmessage`, `.commitlintrc.json`, `docs/COMMIT_CONVENTION.md`, doc templates (ADR/TASK/MILESTONE), `scripts/check-*.sh`, `GEMINI.md` |
+| **`seed`** | Written **only if missing** — project-owned afterwards | `AGENTS.md`, `CLAUDE.md`, `docs/PROJECT-MAP.md`, `docs/GLOSSARY.md`, `docs/tasks/TASK-INDEX.md`, `docs/milestones/CHANGELOG.md`, `.husky/*`, `scripts/gh_create_issues.py` |
+
+> [!NOTE]
+> Pass `--force` to re-seed everything (this overwrites project edits). Because seed improvements don't auto-propagate, you can inspect upstream updates anytime with:
+> ```bash
+> diff template/AGENTS.md /path/to/project/AGENTS.md
+> diff template/.husky/commit-msg /path/to/project/.husky/commit-msg
+> ```
+
+---
+
+## Post-Install Checklist (Once per Project)
+
+1. **Fill `<!-- PROJECT: ... -->` blocks** in:
+   - `AGENTS.md` (product principles, per-area instructions)
+   - `docs/PROJECT-MAP.md` (domains, scopes, test commands)
+   - `.husky/*` (keep only the stacks your repo uses)
+   - `scripts/gh_create_issues.py` (label map)
+2. **Install enforcement dependencies** (auto-handled by `bootstrap.sh` unless `--no-deps` is passed):
+   ```bash
+   pnpm add -D @commitlint/cli @commitlint/config-conventional husky && npx husky init
+   ```
+3. **Enable the commit message template:**
+   ```bash
+   git config commit.template .gitmessage
+   ```
+4. **Optional (recommended):** Set up [graft](https://github.com/nanonets/graft) (`graft build`) — the statusline, hooks, and MCP config shipped here are pre-wired for it.
+
+---
+
+## Repository Layout
+
+```text
+workflow-kit/
+├── template/             # The universal layer installed into target projects
+├── install.mjs           # Installer/updater — plain Node.js, zero dependencies
+├── bootstrap.sh          # One-line curl installer + dependency setup
+├── workflow.config.json  # Default config template
+├── examples/             # Real-world configs (lokalaku = the origin project)
+└── VERSION               # Semver of the workflow itself
 ```
-template/            the universal layer (installed into target projects)
-install.mjs          installer/updater — plain node, zero dependencies
-workflow.config.json default config; per-project configs go anywhere (see examples/)
-examples/            real-world configs (lokalaku = the origin project)
-VERSION              semver of the workflow itself
-```
 
-## What stays project-specific (not templated)
+### What Stays Project-Specific (Not Templated)
 
-`PRD.md`, per-app `PRD.md`/`AGENTS.md`, `docs/GLOSSARY.md` content,
-`docs/WHY.md`, `docs/PROCESSES.md`, `docs/ARCHITECTURE.md`,
-`docs/decisions/ADR-*` records, `docs/milestones/M*` records,
-`docs/tasks/**` task records, `docs/design/*`, CI workflows (`.github/`),
-and the build system (`.moon/`, `package.json`, …).
+`PRD.md`, per-app `PRD.md`/`AGENTS.md`, `docs/GLOSSARY.md` content, `docs/WHY.md`, `docs/PROCESSES.md`, `docs/ARCHITECTURE.md`, `docs/decisions/ADR-*` records, `docs/milestones/M*` records, `docs/tasks/**` task records, `docs/design/*`, CI workflows (`.github/`), and your build system (`.moon/`, `package.json`, …).
